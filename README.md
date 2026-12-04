@@ -42,39 +42,48 @@ exists, and the rule's description says so. Correlations with no generated SPL o
 [docs/handwritten-correlations.md](docs/handwritten-correlations.md).
 
 <!-- RULES:START -->
+### Detections (13)
+
 | Rule | Theme | ATT&CK technique | Log source | Level | Notes |
 |---|---|---|---|---|---|
 | Finance Anonymous Sign-in Followed by Inbox Rule Change (`entra_anonymous_signin_then_inbox_rule`) | 1. BEC and payment fraud | T1078.004 Cloud Accounts, T1564.008 Email Hiding Rules | azure/signinlogs + m365/audit | high | Sigma + SQLite tested, no generated SPL (Splunk backend lacks temporal_ordered; docs/handwritten/); no generated KQL (Kusto backend has no correlation support; docs/handwritten/) |
-| Finance Anonymous Sign-in Correlation Input (`entra_finance_anonymous_signin_event`) | 1. BEC and payment fraud | none (support rule) | azure/signinlogs | informational | Support rule, not deployed alone |
 | Finance Account Signs In From Anonymous IP Address (`entra_finance_signin_anonymous_ip`) | 1. BEC and payment fraud | T1078.004 Cloud Accounts, T1090.003 Multi-hop Proxy | azure/signinlogs | medium |  |
 | Finance Account Sign-in From Country Outside Allowed List (`entra_finance_signin_unlisted_country`) | 1. BEC and payment fraud | T1078.004 Cloud Accounts | azure/signinlogs | medium |  |
-| Inbox Rule Change (Correlation Input) (`m365_inbox_rule_change_event`) | 1. BEC and payment fraud | none (support rule) | m365/audit | informational | Support rule, not deployed alone |
 | Finance Mailbox Inbox Rule Forwards Mail to External Address (`m365_inbox_rule_external_forward_finance`) | 1. BEC and payment fraud | T1114.003 Email Forwarding Rule | m365/audit | high |  |
 | Finance Mailbox Inbox Rule Hides or Deletes Finance Keyword Mail (`m365_inbox_rule_hides_finance_mail`) | 1. BEC and payment fraud | T1564.008 Email Hiding Rules | m365/audit | medium |  |
 | Finance Mailbox Forwarding Set to External Address (`m365_mailbox_forwarding_external_finance`) | 1. BEC and payment fraud | T1114.003 Email Forwarding Rule | m365/audit | high |  |
-| Vendor Created (Correlation Input) (`erp_new_vendor_created_event`) | 2. Vendor and payment manipulation (ERP) | none (support rule) | erp/vendor_master | informational | Support rule, not deployed alone |
 | New Vendor Created Then Paid Within Three Days (`erp_new_vendor_paid_quickly`) | 2. Vendor and payment manipulation (ERP) | fraud, no technique | erp/vendor_master + erp/payments | medium | Sigma + SQLite tested, no generated SPL (Splunk backend lacks temporal_ordered; docs/handwritten/); no generated KQL (Kusto backend has no correlation support; docs/handwritten/) |
-| Vendor Payment Released (New Vendor Correlation Input) (`erp_new_vendor_payment_released_event`) | 2. Vendor and payment manipulation (ERP) | none (support rule) | erp/payments | informational | Support rule, not deployed alone |
 | Payment Run Modified Outside Business Hours (`erp_payment_run_modified_outside_hours`) | 2. Vendor and payment manipulation (ERP) | fraud, no technique | erp/payments | medium |  |
-| Vendor Payment Approved (Correlation Input) (`erp_sod_payment_approved_event`) | 2. Vendor and payment manipulation (ERP) | none (support rule) | erp/payments | informational | Support rule, not deployed alone |
-| Vendor Created (Segregation of Duties Correlation Input) (`erp_sod_vendor_created_event`) | 2. Vendor and payment manipulation (ERP) | none (support rule) | erp/vendor_master | informational | Support rule, not deployed alone |
-| Vendor Bank Details Changed (Correlation Input) (`erp_vendor_bank_change_event`) | 2. Vendor and payment manipulation (ERP) | none (support rule) | erp/vendor_master | informational | Support rule, not deployed alone |
 | Vendor Bank Details Changed Then Payment Released (`erp_vendor_bank_change_then_payment`) | 2. Vendor and payment manipulation (ERP) | T1657 Financial Theft | erp/vendor_master + erp/payments | high | Sigma + SQLite tested, no generated SPL (Splunk backend lacks temporal_ordered; docs/handwritten/); no generated KQL (Kusto backend has no correlation support; docs/handwritten/) |
 | Vendor Master Bank Details Changed (`erp_vendor_bank_details_changed`) | 2. Vendor and payment manipulation (ERP) | T1657 Financial Theft | erp/vendor_master | medium |  |
 | Same User Created a Vendor and Approved a Payment to It (`erp_vendor_created_and_payment_approved_by_same_user`) | 2. Vendor and payment manipulation (ERP) | fraud, no technique | erp/vendor_master + erp/payments | high | Sigma + SQLite tested, no generated KQL (Kusto backend has no correlation support; docs/handwritten/) |
-| Vendor Payment Released (`erp_vendor_payment_released`) | 2. Vendor and payment manipulation (ERP) | none (support rule) | erp/payments | informational | Support rule, not deployed alone |
 | ERP Emergency Access Started (`erp_emergency_access_started`) | 3. Privileged ERP and finance app abuse | T1078 Valid Accounts | erp/user_admin | medium |  |
 | ERP Privileged Role Assigned Without Approval (`erp_privileged_role_assigned_without_approval`) | 3. Privileged ERP and finance app abuse | T1098 Account Manipulation | erp/user_admin | high |  |
+
+### Support rules (8)
+
+Non-alerting inputs to the correlation rules above. Do not deploy them alone.
+
+| Rule | Used by | Log source |
+|---|---|---|
+| Finance Anonymous Sign-in Correlation Input (`entra_finance_anonymous_signin_event`) | `entra_anonymous_signin_then_inbox_rule` | azure/signinlogs |
+| Inbox Rule Change (Correlation Input) (`m365_inbox_rule_change_event`) | `entra_anonymous_signin_then_inbox_rule` | m365/audit |
+| Vendor Created (Correlation Input) (`erp_new_vendor_created_event`) | `erp_new_vendor_paid_quickly` | erp/vendor_master |
+| Vendor Payment Released (New Vendor Correlation Input) (`erp_new_vendor_payment_released_event`) | `erp_new_vendor_paid_quickly` | erp/payments |
+| Vendor Payment Approved (Correlation Input) (`erp_sod_payment_approved_event`) | `erp_vendor_created_and_payment_approved_by_same_user` | erp/payments |
+| Vendor Created (Segregation of Duties Correlation Input) (`erp_sod_vendor_created_event`) | `erp_vendor_created_and_payment_approved_by_same_user` | erp/vendor_master |
+| Vendor Bank Details Changed (Correlation Input) (`erp_vendor_bank_change_event`) | `erp_vendor_bank_change_then_payment` | erp/vendor_master |
+| Vendor Payment Released (`erp_vendor_payment_released`) | `erp_vendor_bank_change_then_payment` | erp/payments |
 <!-- RULES:END -->
 
 What each theme protects:
 
 1. **BEC and payment fraud.** Detects the mailbox changes attackers make after taking over a finance account to watch
    or divert payment conversations.
-2. **Vendor and payment manipulation (ERP).** Detects vendor bank detail changes, payments that follow them and, in
-   later rules, segregation-of-duties breaks and out-of-hours payment run changes.
-3. **Privileged ERP and finance app abuse.** Planned: emergency access, new privileged roles, debug or direct table
-   edits and out-of-process user creation.
+2. **Vendor and payment manipulation (ERP).** Detects vendor bank detail changes, payments that follow them, new
+   vendors paid quickly, segregation-of-duties breaks and out-of-hours payment run changes.
+3. **Privileged ERP and finance app abuse.** Detects emergency access use and privileged roles assigned without
+   approval. Planned: debug or direct table edits and out-of-process user creation.
 4. **Finance data exfiltration and insider risk.** Planned: bulk exports, large payroll and statement downloads,
    uploads to personal cloud storage and unusual access to pre-release results.
 5. **Account takeover of finance staff.** Planned: MFA fatigue, MFA method changes and risky OAuth consent grants.
@@ -162,10 +171,10 @@ Correlation rules have no KQL file. Backend 1.0.1 does not implement Sigma corre
 |---|---|---|
 | Microsoft 365 audit and Exchange admin audit | `product: m365`, `service: audit` | Needs the `Parameters` flattening below |
 | Microsoft Entra sign-in logs | `product: azure`, `service: signinlogs` | Column names of the `SigninLogs` table, see [docs/entra-fields.md](docs/entra-fields.md) |
-| ERP application audit | `product: erp`, `service: vendor_master` or `payments` | Custom, vendor-neutral logsource |
+| ERP application audit | `product: erp`, `service: vendor_master`, `payments` or `user_admin` | Custom, vendor-neutral logsource |
 
 Planned sources not yet used by any rule: Entra ID audit logs, proxy and DNS logs, Sysmon on finance
-workstations, and the reserved ERP services `user_admin`, `system_audit` and `reporting`.
+workstations, and the reserved ERP services `system_audit` and `reporting`.
 
 **ERP logsource.** Sigma has almost no ERP coverage, so SigmaFin defines its own logsource and field schema in
 [docs/erp-log-schema.md](docs/erp-log-schema.md). It is shaped like field-level change records (object, field, old
@@ -177,7 +186,9 @@ to KQL tables. The ERP names in both files are placeholders you should change.
 
 **Business hours field.** Sigma has no time-of-day condition. Rules that need one read a precomputed
 `outside_business_hours` field (`true` or `false`) that your ingestion or enrichment step must populate from the
-event time, time zone, working calendar and holidays. SigmaFin does not compute it. No current rule uses it.
+event time, time zone, working calendar and holidays. SigmaFin does not compute it.
+`erp_payment_run_modified_outside_hours` uses it, and never matches if the field is missing (see
+[Limitations](#limitations)).
 
 **M365 `Parameters` flattening.** Exchange admin audit records carry `Parameters` as a list of name and value pairs,
 which Sigma cannot match inside. Rules expect one field per parameter, named `Parameters.<Name>` (for example
@@ -349,13 +360,10 @@ them. See [docs/attack-data.md](docs/attack-data.md).
 Planned rules by theme. Titles are not commitments: each rule needs a real public source and a SigmaHQ overlap check
 first, and a rule without a credible source is dropped.
 
-- **BEC and payment fraud:** inbox rules that hide finance mail, mailbox-level forwarding to external addresses
-  (likely to overlap a SigmaHQ rule heavily), finance sign-ins from non-allowlisted countries, finance sign-ins from
-  anonymising infrastructure, and a correlation of that sign-in followed by an inbox rule.
-- **Vendor and payment manipulation:** new vendor created then paid quickly (correlation), payment run changes outside
-  business hours (needs the business-hours field), and one user creating a vendor and approving its payment.
-- **Privileged ERP and finance app abuse:** emergency access use, new privileged roles, debug or direct table edits,
-  and user creation outside the identity process.
+- **BEC and payment fraud** and **vendor and payment manipulation:** the planned rules are built and listed in the
+  [rule catalog](#rule-catalog).
+- **Privileged ERP and finance app abuse:** debug or direct table edits, and user creation outside the identity
+  process. Emergency access use and privileged roles without approval are built.
 - **Finance data exfiltration and insider risk:** bulk ERP exports, large payroll or statement downloads, uploads to
   personal cloud storage, archive tools on finance workstations, and pre-release results access by unlisted users.
 - **Account takeover of finance staff:** MFA fatigue, MFA fatigue followed by a successful sign-in, MFA method changes

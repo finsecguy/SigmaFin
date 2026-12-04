@@ -20,6 +20,12 @@ versioning. This file is the version record. It is not a GitHub release, and thi
 ### Changed
 
 - Rule `author` values and the LICENSE copyright holder are Herman K. (finsecguy).
+- The README rule table is split into detections and support rules. Support rules list the correlation that uses
+  them.
+
+### Fixed
+
+- README themes, roadmap, log sources and business hours text now match the rules that exist.
 
 ## [0.1.0] - 2026-11-22
 

@@ -82,12 +82,27 @@ def note(doc: lib.RuleDoc, splunk_unsupported: set[str], kusto_unsupported: set[
 
 
 def build_readme_table(docs, index, support, splunk_unsupported, kusto_unsupported) -> str:
-    lines = ["| Rule | Theme | ATT&CK technique | Log source | Level | Notes |", "|---|---|---|---|---|---|"]
-    for doc in sorted(docs, key=lambda d: (list(THEMES).index(d.theme) if d.theme in THEMES else 99, d.name)):
+    ordered = sorted(docs, key=lambda d: (list(THEMES).index(d.theme) if d.theme in THEMES else 99, d.name))
+    detections = [d for d in ordered if d.name not in support]
+    helpers = [d for d in ordered if d.name in support]
+    used_by: dict[str, list[str]] = {}
+    for doc in docs:
+        for ref in (doc.data.get("correlation") or {}).get("rules", []):
+            used_by.setdefault(ref, []).append(doc.name)
+
+    lines = [f"### Detections ({len(detections)})", "",
+             "| Rule | Theme | ATT&CK technique | Log source | Level | Notes |", "|---|---|---|---|---|---|"]
+    for doc in detections:
         lines.append(
             f"| {doc.data['title']} (`{doc.name}`) | {THEMES.get(doc.theme, doc.theme)} | {technique_cell(doc, support)} "
             f"| {logsource(doc, index)} | {doc.data['level']} | {note(doc, splunk_unsupported, kusto_unsupported, support)} |"
         )
+    lines += ["", f"### Support rules ({len(helpers)})", "",
+              "Non-alerting inputs to the correlation rules above. Do not deploy them alone.", "",
+              "| Rule | Used by | Log source |", "|---|---|---|"]
+    for doc in helpers:
+        users = ", ".join(f"`{n}`" for n in sorted(used_by.get(doc.name, []))) or "not referenced"
+        lines.append(f"| {doc.data['title']} (`{doc.name}`) | {users} | {logsource(doc, index)} |")
     return "\n".join(lines)
 
 
