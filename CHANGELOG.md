@@ -3,12 +3,21 @@
 All notable changes to SigmaFin are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers follow semantic
-versioning. This file is the version record. It is not a GitHub release, and this repository has no release tags.
+versioning. From 0.2.0 on, each version is tagged `vX.Y.Z` and published as a GitHub release, with the rules and
+the converted queries attached as a zip. The release notes are the section below for that version. 0.1.0 was not
+tagged.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+Every query now runs against its engine: SPL in a Splunk 10.6.2.5 lab (111 of 111 cases as expected), KQL against
+the Azure Data Explorer Kusto emulator in CI (102 of 102). Those runs found three bugs the SQLite tests could not
+see. They are fixed below, each with a regression test.
+
 ### Added
 
+- `scripts/build_release.py` and the release workflow publish a GitHub release when a `v*` tag is pushed.
 - `scripts/run_splunk_lab.py` runs the generated and hand-written SPL against a local Splunk through HEC and the
   REST API, and writes `docs/splunk-results.md`. `tests/test_splunk_lab.py` checks offline that every query can be
   scoped and every sample event gets a sourcetype.

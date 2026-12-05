@@ -1,0 +1,44 @@
+name: Release
+
+# Publishes a GitHub release when a version tag (v1.2.3) is pushed. The notes are that version's CHANGELOG section,
+# and the rules and converted queries are attached as a zip with a SHA-256 checksum.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+      - name: Load pinned MITRE data
+        run: python scripts/attack_data.py
+      - name: Gates (the release is built only from a commit that passes them)
+        run: |
+          python scripts/check_no_em_dash.py
+          python scripts/check_metadata.py
+          sigma check --fail-on-issues --fail-on-error rules
+          python -m pytest -q tests
+          python scripts/gen_docs.py --check
+      - name: Build the release bundle
+        run: python scripts/build_release.py --version "${GITHUB_REF_NAME#v}"
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --title "SigmaFin $GITHUB_REF_NAME" \
+            --notes-file build/release/notes.md \
+            "build/release/sigmafin-${GITHUB_REF_NAME#v}.zip" \
+            build/release/SHA256SUMS

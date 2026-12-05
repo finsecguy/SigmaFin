@@ -89,6 +89,13 @@ What each theme protects:
 5. **Account takeover of finance staff.** Planned: MFA fatigue, MFA method changes and risky OAuth consent grants.
 6. **Data leakage to AI services.** Planned, and only if credible public sources are found (see roadmap).
 
+## Download
+
+Each release on the [Releases page](https://github.com/finsecguy/SigmaFin/releases) has a zip with the rules, the
+generated SPL and KQL, the hand-written queries, the pipelines and the lab results, plus a `SHA256SUMS` file. Start
+with `BUNDLE.md` inside the zip. To build the same bundle from a checkout: `python scripts/build_release.py --version
+x.y.z` (the version needs a CHANGELOG section).
+
 ## Quick start
 
 Requires Python 3.12 or newer. CI runs 3.12 and 3.14. These commands were run in a Python 3.12 virtual environment.
@@ -270,6 +277,7 @@ permission is `contents: read`. Actions are pinned to commit SHAs. The steps:
 | `build_kql.py` | A rule fails to convert and is not listed as unsupported, or a listed rule now converts | Yes, both directions |
 | `check_sap_pipeline.py` | Vendor bank change rule does not convert through `pipelines/sap_erp.yml`, or the query still uses SigmaFin bank-field names | Partly: query text is asserted and local fixtures must match. A deliberately broken pipeline is not its own test |
 | `run_kql_lab.py` (job `kql-lab`) | A generated or hand-written KQL query is rejected by the Kusto emulator, or misses a positive sample, or matches a negative or known-gap sample | Partly: `tests/test_kql_lab.py` checks the harness offline (schemas, literals, identifier quoting). The engine run itself is the test |
+| `build_release.py` (release workflow, on a `v*` tag) | The tag has no CHANGELOG section, a gate above fails, or a conversion fails. The release is not published | Yes: `tests/test_build_release.py` builds a real bundle and checks notes extraction |
 | Artifact upload | Not a gate. Publishes `build/spl` as `splunk-spl` and `build/kql` as `kusto-kql` from the 3.12 job | No |
 
 Rule metadata is also covered only as far as these checks go. References are checked for presence and HTTPS, not for
