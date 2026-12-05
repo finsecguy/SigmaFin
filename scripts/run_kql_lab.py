@@ -189,6 +189,27 @@ class KustoError(RuntimeError):
     pass
 
 
+def _error_text(err: Any) -> str:
+    """Join every message in a Kusto error, including nested inner errors. The top level is often only
+    "Request is invalid"; the semantic reason sits further down."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key in ("@message", "message"):
+                text = node.get(key)
+                if isinstance(text, str) and text.strip() and text.strip() not in found:
+                    found.append(text.strip())
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(err)
+    return " / ".join(m.split("\n")[0] for m in found)
+
+
 class Kusto:
     def __init__(self, url: str):
         import requests
@@ -201,8 +222,7 @@ class Kusto:
         r = self.s.post(f"{self.url}/v1/rest/{endpoint}", json={"db": db or self.db, "csl": csl}, timeout=120)
         if r.status_code != 200:
             try:
-                err = r.json().get("error", {})
-                msg = err.get("@message") or err.get("message") or r.text
+                msg = _error_text(r.json().get("error", {})) or r.text
             except ValueError:
                 msg = r.text
             raise KustoError(f"HTTP {r.status_code}: {msg}")

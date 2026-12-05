@@ -80,3 +80,19 @@ def test_kql_identifier_quotes_handles_both_backend_forms():
     assert build_kql.kql_identifier_quotes(single) == "x | where ['Parameters.ForwardTo'] contains \"@\""
     assert build_kql.kql_identifier_quotes(double) == "x | where ['Parameters.MoveToFolder'] contains \"Junk\""
     assert build_kql.kql_identifier_quotes('x | where a == "it\'s"') == 'x | where a == "it\'s"'
+
+
+def test_boolean_equality_uses_double_equals():
+    assert build_kql.kql_bool_equality("t | where a =~ true and b =~ false") == "t | where a == true and b == false"
+    assert build_kql.kql_bool_equality('t | where a =~ "true"') == 't | where a =~ "true"'
+
+
+def test_generated_kql_has_no_string_comparison_on_booleans(cases):
+    for path in {c.kql_path for c in cases}:
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"=~ (true|false)\b", text), f"{path.name} compares a boolean with =~"
+
+
+def test_error_text_reaches_inner_messages():
+    err = {"@message": "Request is invalid", "innererror": {"message": "Semantic error: '=~' on bool\nmore"}}
+    assert lab._error_text(err) == "Request is invalid / Semantic error: '=~' on bool"

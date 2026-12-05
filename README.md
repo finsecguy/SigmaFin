@@ -162,7 +162,9 @@ sigma convert -t kusto -p pipelines/finance_scope.yml -p pipelines/sigmafin_kust
 
 That command prints the backend text, which single-quotes dotted field names (doubled, `''Parameters.X''`, when the
 value is a list of contains terms). `build_kql.py` is what CI runs. It rewrites both forms to KQL bracket quotes
-(`['Parameters.ForwardTo']`), because a single-quoted token in KQL is a string, not a column. The stock `OfficeActivity` table still stores `Parameters` as a property bag, so the
+(`['Parameters.ForwardTo']`), because a single-quoted token in KQL is a string, not a column. It also rewrites the
+backend's boolean comparison `=~ true` to `== true`, because `=~` compares strings and Kusto rejects it on a bool
+column. The stock `OfficeActivity` table still stores `Parameters` as a property bag, so the
 bracket name matches only after you flatten parameters the way [docs/m365-fields.md](docs/m365-fields.md) describes.
 
 Correlation rules have no KQL file. Backend 1.0.1 does not implement Sigma correlations. Those rules stay listed in

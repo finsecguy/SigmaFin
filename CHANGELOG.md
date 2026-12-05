@@ -36,6 +36,9 @@ versioning. This file is the version record. It is not a GitHub release, and thi
 - README themes, roadmap, log sources and business hours text now match the rules that exist.
 - `build_kql.py` now rewrites the doubled quotes (`''Parameters.X''`) the Kusto backend emits for list-valued
   `contains`. The old rewrite produced `'['Parameters.X']'`, invalid KQL, in `m365_inbox_rule_hides_finance_mail`.
+- `build_kql.py` now writes boolean comparisons as `== true` instead of the backend's `=~ true`. The Kusto emulator
+  rejected every query of `erp_payment_run_modified_outside_hours`, because `=~` is a string comparison and the
+  column is a bool.
 - Hand-written SPL and KQL joins lowercase `user` on both sides, and the Entra KQL matches finance users with `in~`.
   The Splunk lab showed a mixed-case user principal name missing the Entra join.
 

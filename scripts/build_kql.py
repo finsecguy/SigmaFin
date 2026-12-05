@@ -38,6 +38,17 @@ TABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\n\| where ")
 FIELD_QUOTE_RE = re.compile(r"(''|')([A-Za-z_][\w.]*)\1(?!')")
 
 
+# The backend writes a Sigma boolean as `field =~ true`. `=~` is a case-insensitive string comparison, and the Kusto
+# engine rejects it on a bool column (the KQL lab showed every query of the payment run rule failing). Only an
+# unquoted true or false is rewritten, so a string value such as "true" keeps its =~.
+BOOL_EQ_RE = re.compile(r"=~ (true|false)\b")
+
+
+def kql_bool_equality(query: str) -> str:
+    """Compare booleans with ==, which Kusto accepts on a bool column."""
+    return BOOL_EQ_RE.sub(r"== \1", query)
+
+
 def kql_identifier_quotes(query: str) -> str:
     """Turn backend single-quoted field names into KQL bracket identifiers."""
     return FIELD_QUOTE_RE.sub(r"['\2']", query)
@@ -63,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
         backend = KustoBackend(processing_pipeline=lib.load_pipeline(*PIPELINES))
         try:
-            queries = [kql_identifier_quotes(str(q)) for q in backend.convert(lib.build_collection(doc, index))]
+            queries = [kql_bool_equality(kql_identifier_quotes(str(q))) for q in backend.convert(lib.build_collection(doc, index))]
         except (SigmaError, NotImplementedError) as exc:
             if doc.name in unsupported:
                 rows.append((doc.name, "unsupported", unsupported[doc.name]))
