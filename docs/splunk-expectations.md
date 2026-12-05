@@ -1,22 +1,39 @@
-# Expected differences between SQLite and Splunk
+# Known differences between SQLite and Splunk
 
-The SQLite tests pass for every rule below. The generated SPL has not been executed anywhere yet. This file records
-where the SPL is *expected* to behave differently, so the Splunk lab check (a manual phase, not CI) can confirm or
-refute each prediction. A prediction here is not a result.
+The SQLite tests pass for every rule. `scripts/run_splunk_lab.py` also runs the SPL in a local Splunk and writes
+`docs/splunk-results.md`. This file explains the differences that run found in the generated SPL. The lab script
+lists them as known differences, so they do not fail a run, and the results table shows whether each one still
+happens.
 
-| Rule | Sample | SQLite | SPL expectation |
-|---|---|---|---|
-| `erp_vendor_created_and_payment_approved_by_same_user` | `tests/erp_vendor_payment/erp_vendor_created_and_payment_approved_by_same_user/positive/straddles_30d_bin_boundary.json` | Matches (sliding 30 day window, events 1 day apart) | SPL expected to miss (`bin _time span=30d`) |
+| Rule | Query | Sample | SQLite | Splunk | Cause |
+|---|---|---|---|---|---|
+| `erp_vendor_created_and_payment_approved_by_same_user` | generated | `straddles_30d_bin_boundary` | Matches | Misses | 30 day bin edge |
+| `erp_vendor_created_and_payment_approved_by_same_user` | generated | `same_user_approves_inside_window_with_noise` | Matches | Misses | 30 day bin edge |
+| `erp_vendor_created_and_payment_approved_by_same_user` | generated | `same_user_different_case` | Matches | Misses | `user` compared case-sensitively |
 
-## Why the SPL is expected to miss
+The samples are under `tests/erp_vendor_payment/erp_vendor_created_and_payment_approved_by_same_user/positive/`.
+
+**For Splunk, deploy the hand-written query**
+[handwritten/erp_vendor_created_and_payment_approved_by_same_user.spl](handwritten/erp_vendor_created_and_payment_approved_by_same_user.spl),
+not the generated one. It uses a sliding 30 day distance and lowercases `user`, and the lab runs it against the same
+samples.
+
+## Why the generated SPL misses
 
 The pySigma Splunk backend converts the `temporal` correlation to a `multisearch`, then `bin _time span=30d`, then
-`stats dc(event_type) by _time vendor_id user`. That groups events into fixed 30 day bins. Two events one day apart
-that fall on either side of a bin edge land in different bins, so neither bin sees both event types.
+`stats dc(event_type) by _time vendor_id user`. That groups events into fixed 30 day bins. Two events that fall on
+either side of a bin edge land in different bins, so neither bin sees both event types, even when they are one day
+apart.
 
-The sample puts the vendor creation at `2026-03-07T12:00:00Z` and the approval at `2026-03-08T12:00:00Z`. If bins are
-aligned to the Unix epoch, `2026-03-08T00:00:00Z` is a bin edge (684 times 2592000 seconds). That alignment is an
-assumption: the lab run should show how Splunk actually aligns the bins before the result is trusted.
+The original prediction assumed the bins are aligned to the Unix epoch, which puts an edge at `2026-03-08T00:00:00Z`
+(684 times 2592000 seconds). Both missed samples cross that edge: one has events on 7 and 8 March, the other on
+2 and 30 March. The positive sample whose events both fall before the edge matches.
 
-If the lab shows the SPL does match, the prediction is wrong and this file and the rule description must be
-corrected. If it misses, the limitation becomes a confirmed gap and should move to the README limitations.
+`stats ... by user` is case-sensitive in Splunk, so `ap.clerk1` and `AP.Clerk1` are two groups. The SQLite backend
+treats them as one.
+
+## Hand-written queries and case
+
+The same case problem applied to the `join` in the hand-written Entra correlation: the lab showed a mixed-case user
+principal name missing the join. All hand-written SPL that joins on `user` now lowercases it on both sides. The
+hand-written KQL does the same with `tolower()` and `in~`, but the KQL has not been executed.

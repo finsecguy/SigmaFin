@@ -12,16 +12,16 @@
 let signins = SigninLogs
 | where ResultType == 0
     and RiskEventTypes_V2 contains "anonymizedIPAddress"
-    and UserPrincipalName in (
+    and UserPrincipalName in~ (
         "ap.clerk@finance.example.com",
         "treasury.analyst@finance.example.com",
         "payroll.lead@finance.example.com",
         "alice.ledger@finance.example.com"
     )
-| project user = UserPrincipalName, signin_time = TimeGenerated;
+| project user = tolower(UserPrincipalName), signin_time = TimeGenerated;
 let rules = OfficeActivity
 | where Operation in ("New-InboxRule", "Set-InboxRule")
-| project user = UserId, rule_time = TimeGenerated;
+| project user = tolower(UserId), rule_time = TimeGenerated;
 signins
 | join kind=inner rules on user
 | where rule_time > signin_time and rule_time - signin_time between (0min .. 1h)

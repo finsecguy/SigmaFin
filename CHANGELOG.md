@@ -9,6 +9,12 @@ versioning. This file is the version record. It is not a GitHub release, and thi
 
 ### Added
 
+- `scripts/run_splunk_lab.py` runs the generated and hand-written SPL against a local Splunk through HEC and the
+  REST API, and writes `docs/splunk-results.md`. `tests/test_splunk_lab.py` checks offline that every query can be
+  scoped and every sample event gets a sourcetype.
+- First Splunk lab run (Splunk 10.6.2.5), results in `docs/splunk-results.md`.
+- Hand-written SPL for `erp_vendor_created_and_payment_approved_by_same_user`. The generated SPL misses pairs across
+  a 30 day bin edge and users that differ only in case.
 - `pipelines/sap_erp.yml` maps the vendor-neutral ERP schema onto SAP ECC and S/4HANA change documents,
   payment-run tables and role assignments. Gaps are written down in `docs/sap-mapping.md`. The vendor bank
   change rule is converted in CI and matched against local fixtures.
@@ -26,6 +32,8 @@ versioning. This file is the version record. It is not a GitHub release, and thi
 ### Fixed
 
 - README themes, roadmap, log sources and business hours text now match the rules that exist.
+- Hand-written SPL and KQL joins lowercase `user` on both sides, and the Entra KQL matches finance users with `in~`.
+  The Splunk lab showed a mixed-case user principal name missing the Entra join.
 
 ## [0.1.0] - 2026-11-22
 

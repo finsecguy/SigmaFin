@@ -8,16 +8,20 @@
 # assumed fields: UserPrincipalName, ResultType, RiskEventTypes_V2, Operation, UserId
 # finance users below are the synthetic finance_users list in pipelines/finance_scope.yml
 # _time must be the Sigma timestamp.
+# user is lowercased on both sides: Splunk join is case-sensitive, and the Splunk lab showed a mixed-case
+# UPN missing the join (docs/splunk-results.md).
 # Keep in sync with the Sigma rule. See docs/handwritten-correlations.md.
 
 sourcetype="sigmafin:entra:signinlogs" ResultType=0 RiskEventTypes_V2="*anonymizedIPAddress*"
   (UserPrincipalName="ap.clerk@finance.example.com" OR UserPrincipalName="treasury.analyst@finance.example.com" OR UserPrincipalName="payroll.lead@finance.example.com" OR UserPrincipalName="alice.ledger@finance.example.com")
 | rename _time AS signin_time, UserPrincipalName AS user
+| eval user=lower(user)
 | fields user signin_time
 | join user type=inner max=0
   [
     search sourcetype="o365:management:activity" (Operation="New-InboxRule" OR Operation="Set-InboxRule")
     | rename _time AS rule_time, UserId AS user
+    | eval user=lower(user)
     | fields user rule_time
   ]
 | where rule_time > signin_time AND (rule_time - signin_time) <= 60*60

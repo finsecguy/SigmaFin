@@ -113,7 +113,10 @@ Other commands:
 python scripts/gen_docs.py            # regenerate the README table and docs/ catalog files
 python scripts/gen_docs.py --check    # fail if they are out of date
 python scripts/check_no_em_dash.py    # the repository uses no em dashes
+SPLUNK_PASSWORD=... python scripts/run_splunk_lab.py   # run the SPL in a local Splunk, write docs/splunk-results.md
 ```
+
+`run_splunk_lab.py` is a manual lab check, not a CI gate. Its docstring has the Docker command and settings.
 
 To convert one rule yourself, pass the pipelines it needs. This prints SPL:
 
@@ -243,7 +246,8 @@ Tests convert the real rule files, not a copy of their logic.
   `tests/test_known_gaps.py` asserts the miss, so a gap stays visible and the test fails when the rule is fixed.
 
 What the tests do not do: the sample tests apply only `finance_scope.yml`, so the logsource mapping in
-`sigmafin_splunk.yml` and the table mapping in `sigmafin_kusto.yml` are not exercised by those tests, and nothing
+`sigmafin_splunk.yml` is exercised only by the manual Splunk lab, and the table mapping in `sigmafin_kusto.yml` is
+not exercised at all, and nothing
 checks sample field names against the schema documents. `tests/test_sap_pipeline.py` does apply `sap_erp.yml` to the
 vendor bank change rule and to local SAP-shaped fixtures.
 
@@ -270,15 +274,15 @@ whether the URL resolves or supports the rule. That was done by hand when each r
 
 ## Limitations
 
-- **SPL is converted but never executed against Splunk.** Tests run the SQLite conversion. The SPL is only generated
-  and published as a CI artifact. SQL and SPL differ in case handling, wildcards and boolean precedence, so SPL
-  behaviour is unproven.
+- **SPL is executed in a local lab, not in CI.** `scripts/run_splunk_lab.py` runs the generated and hand-written SPL
+  against every sample in a local Splunk and writes [docs/splunk-results.md](docs/splunk-results.md), which names the
+  Splunk version and date. CI only converts the SPL. A rule change is not proven on Splunk until the lab is run again.
 - **KQL is converted but never executed.** The same limit applies to Sentinel and Defender. `build_kql.py` checks
   that each query starts with a table name. It does not run the query. A boolean comparison is emitted with the
   backend's `=~` operator (`outside_business_hours =~ true` on the payment run rule).
-- **Some SPL is expected to behave differently from SQLite.** The Splunk conversion of an unordered `temporal`
-  correlation bins time in fixed windows, so one sample is predicted to match on SQLite and miss on Splunk. The
-  prediction and its sample are in [docs/splunk-expectations.md](docs/splunk-expectations.md). It is not a test result.
+- **The generated SPL for the segregation-of-duties rule misses real matches.** It bins time into fixed 30 day windows
+  and compares `user` case-sensitively. The Splunk lab confirmed both misses on positive samples. Deploy the
+  hand-written SPL for that rule instead. Details: [docs/splunk-expectations.md](docs/splunk-expectations.md).
 - **`temporal_ordered` rules have no generated SPL output.** The pySigma Splunk backend 2.1.0 cannot convert that
   correlation type. These rules keep strict event ordering, are tested on SQLite, and have hand-written SPL in
   [docs/handwritten/](docs/handwritten/). They are listed in `scripts/policy.yml`, and CI fails if the list goes stale
@@ -372,8 +376,7 @@ first, and a rule without a credible source is dropped.
   only if credible sources are found (the OWASP Top 10 for LLM Applications on sensitive information disclosure and a
   documented real-world incident); otherwise it is dropped.
 
-Also planned: executing the generated SPL against a local Splunk instance, so SPL behaviour can be tested and not only
-converted.
+Also planned: executing the KQL against the Kusto emulator in CI, the way the Splunk lab executes the SPL.
 
 ## AI use
 

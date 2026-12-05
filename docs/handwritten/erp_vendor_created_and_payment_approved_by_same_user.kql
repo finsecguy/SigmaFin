@@ -11,10 +11,10 @@
 // Keep in sync with the Sigma rule. See docs/handwritten-correlations.md.
 let creates = sigmafin_erp_vendor_master
 | where action == "vendor_created" and status == "success"
-| project vendor_id, user, create_time = TimeGenerated;
+| project vendor_id, user = tolower(user), create_time = TimeGenerated;
 let approvals = sigmafin_erp_payments
 | where action == "payment_approved" and status == "success"
-| project vendor_id, user, approve_time = TimeGenerated;
+| project vendor_id, user = tolower(user), approve_time = TimeGenerated;
 creates
 | join kind=inner approvals on vendor_id, user
 | where abs(approve_time - create_time) between (0min .. 30d)

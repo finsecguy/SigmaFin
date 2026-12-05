@@ -21,13 +21,18 @@ failure means the query was not updated with the rule.
 | `erp_vendor_bank_change_then_payment` | `6a1f4c8e-0b25-4e93-a7d3-9c2b5e8f1a64` | `temporal_ordered`, 3 days, group by `vendor_id` | `.spl` and `.kql` |
 | `erp_new_vendor_paid_quickly` | `77b79c4a-42a8-4dd5-b6ab-98e2aa76b450` | `temporal_ordered`, 3 days, group by `vendor_id` | `.spl` and `.kql` |
 | `entra_anonymous_signin_then_inbox_rule` | `c3f8a1d6-2e59-4b70-8a4c-6d0e9b7f1235` | `temporal_ordered`, 1 hour, group by `user` | `.spl` and `.kql` |
-| `erp_vendor_created_and_payment_approved_by_same_user` | `e61a55ef-585a-4b7e-bc43-f0558626f3d5` | `temporal` (unordered), 30 days, group by `vendor_id` and `user` | `.kql` only |
+| `erp_vendor_created_and_payment_approved_by_same_user` | `e61a55ef-585a-4b7e-bc43-f0558626f3d5` | `temporal` (unordered), 30 days, group by `vendor_id` and `user` | `.spl` and `.kql` |
 
-The last rule already converts to SPL. That generated query bins time into fixed
-30 day windows and can miss a pair that crosses a bin edge. The prediction is in
-[splunk-expectations.md](splunk-expectations.md). The hand-written KQL uses a
-sliding 30 day distance instead, which is what the SQLite tests check. Do not
-"correct" the KQL to match the generated SPL.
+The last rule also converts to SPL, but that generated query bins time into fixed
+30 day windows and compares `user` case-sensitively. The Splunk lab confirmed both
+misses (see [splunk-expectations.md](splunk-expectations.md)). The hand-written SPL
+and KQL use a sliding 30 day distance and lowercase `user`, which is what the
+SQLite tests check. Deploy the hand-written SPL. Do not "correct" either file to
+match the generated SPL.
+
+Joins on `user` lowercase it on both sides. Splunk `join` and KQL `join` are
+case-sensitive, and the Splunk lab showed a mixed-case user principal name missing
+the Entra join before this was added.
 
 `erp_new_vendor_paid_quickly` is the rule for a vendor created and then paid.
 There is no rule named `erp_new_vendor_created_then_paid`.
@@ -65,7 +70,7 @@ subsearch truncates, rewrite the search as a single pass that stats the two
 timestamps without a subsearch.
 
 `temporal` (the segregation-of-duties rule) is unordered: both events inside the
-timespan, same `vendor_id` and same `user`. The KQL uses the absolute time
+timespan, same `vendor_id` and same `user`. The SPL and KQL use the absolute time
 difference.
 
 ## Keeping them in sync
