@@ -10,20 +10,16 @@ happens.
 | `erp_vendor_created_and_payment_approved_by_same_user` | generated | `straddles_30d_bin_boundary` | Matches | Misses | 30 day bin edge |
 | `erp_vendor_created_and_payment_approved_by_same_user` | generated | `same_user_approves_inside_window_with_noise` | Matches | Misses | 30 day bin edge |
 | `erp_vendor_created_and_payment_approved_by_same_user` | generated | `same_user_different_case` | Matches | Misses | `user` compared case-sensitively |
-
-The samples are under `tests/erp_vendor_payment/erp_vendor_created_and_payment_approved_by_same_user/positive/`.
-
-## Predicted, not yet run
-
-These rows come from the same two causes in a rule added after the last lab run. They are listed in the lab script
-as known differences, and the next lab run confirms or refutes them.
-
-| Rule | Query | Sample | SQLite | Splunk (predicted) | Cause |
-|---|---|---|---|---|---|
 | `entra_finance_mfa_fatigue` | generated | `straddles_10m_bin_edge` | Matches | Misses | 10 minute bin edge (failures at 09:58, 09:59 and 10:01) |
 | `entra_finance_mfa_fatigue` | generated | `mixed_case_upn_in_burst` | Matches | Misses | `UserPrincipalName` counted case-sensitively |
 
-For Splunk, deploy [handwritten/entra_finance_mfa_fatigue.spl](handwritten/entra_finance_mfa_fatigue.spl).
+The samples are under `tests/<theme>/<rule>/positive/`. The two `entra_finance_mfa_fatigue` rows were predicted
+before the rule's first lab run and confirmed by it.
+
+For Splunk, deploy the hand-written queries for both rules:
+[handwritten/erp_vendor_created_and_payment_approved_by_same_user.spl](handwritten/erp_vendor_created_and_payment_approved_by_same_user.spl)
+and [handwritten/entra_finance_mfa_fatigue.spl](handwritten/entra_finance_mfa_fatigue.spl). Both pass every sample in
+the lab.
 
 **For Splunk, deploy the hand-written query**
 [handwritten/erp_vendor_created_and_payment_approved_by_same_user.spl](handwritten/erp_vendor_created_and_payment_approved_by_same_user.spl),
@@ -31,6 +27,11 @@ not the generated one. It uses a sliding 30 day distance and lowercases `user`, 
 samples.
 
 ## Why the generated SPL misses
+
+The same two causes apply to both rules. The `event_count` correlation of the fatigue rule is converted to
+`bin _time span=10m` and `stats count by _time UserPrincipalName`, so it has the same bin edge and case behaviour as
+the `temporal` correlation described here.
+
 
 The pySigma Splunk backend converts the `temporal` correlation to a `multisearch`, then `bin _time span=30d`, then
 `stats dc(event_type) by _time vendor_id user`. That groups events into fixed 30 day bins. Two events that fall on

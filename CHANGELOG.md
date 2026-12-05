@@ -19,6 +19,8 @@ tagged.
     changed, by the user or an admin. Finance-scoped version of SigmaHQ 4d78a000.
   - `entra_finance_oauth_consent`: a finance user consents to an OAuth application. Finance-scoped version of
     SigmaHQ 9b2cc4c4.
+- Splunk lab run with the account takeover rules: 144 of 144 cases as expected. It confirmed the two predicted misses
+  of the generated fatigue SPL (a burst across a 10 minute bin edge, and mixed-case user names).
 - Entra audit logs as a logsource (`azure/auditlogs`), mapped to `sigmafin:entra:auditlogs` in Splunk and the
   `AuditLogs` table in Kusto. Field assumptions and flattening in `docs/entra-fields.md`.
 
