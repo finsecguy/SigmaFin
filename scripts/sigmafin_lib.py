@@ -162,6 +162,8 @@ def event_logsource(event: dict[str, Any]) -> tuple[str, str]:
         return ("m365", "audit")
     if "UserPrincipalName" in event:
         return ("azure", "signinlogs")
+    if "OperationName" in event:
+        return ("azure", "auditlogs")
     action = str(event.get("action", ""))
     if action.startswith("payment"):
         return ("erp", "payments")

@@ -42,7 +42,7 @@ exists, and the rule's description says so. Correlations with no generated SPL o
 [docs/handwritten-correlations.md](docs/handwritten-correlations.md).
 
 <!-- RULES:START -->
-### Detections (13)
+### Detections (16)
 
 | Rule | Theme | ATT&CK technique | Log source | Level | Notes |
 |---|---|---|---|---|---|
@@ -59,8 +59,11 @@ exists, and the rule's description says so. Correlations with no generated SPL o
 | Same User Created a Vendor and Approved a Payment to It (`erp_vendor_created_and_payment_approved_by_same_user`) | 2. Vendor and payment manipulation (ERP) | fraud, no technique | erp/vendor_master + erp/payments | high | Sigma + SQLite tested, no generated KQL (Kusto backend has no correlation support; docs/handwritten/) |
 | ERP Emergency Access Started (`erp_emergency_access_started`) | 3. Privileged ERP and finance app abuse | T1078 Valid Accounts | erp/user_admin | medium |  |
 | ERP Privileged Role Assigned Without Approval (`erp_privileged_role_assigned_without_approval`) | 3. Privileged ERP and finance app abuse | T1098 Account Manipulation | erp/user_admin | high |  |
+| Repeated MFA Failures on a Finance Account (MFA Fatigue) (`entra_finance_mfa_fatigue`) | 5. Account takeover of finance staff | T1621 Multi-Factor Authentication Request Generation | azure/signinlogs | high | Sigma + SQLite tested, no generated KQL (Kusto backend has no correlation support; docs/handwritten/) |
+| Finance Account Security Info (MFA Method) Changed (`entra_finance_mfa_method_changed`) | 5. Account takeover of finance staff | T1098.005 Device Registration | azure/auditlogs | medium |  |
+| Finance User Consents to an OAuth Application (`entra_finance_oauth_consent`) | 5. Account takeover of finance staff | T1528 Steal Application Access Token | azure/auditlogs | medium |  |
 
-### Support rules (8)
+### Support rules (9)
 
 Non-alerting inputs to the correlation rules above. Do not deploy them alone.
 
@@ -74,6 +77,7 @@ Non-alerting inputs to the correlation rules above. Do not deploy them alone.
 | Vendor Created (Segregation of Duties Correlation Input) (`erp_sod_vendor_created_event`) | `erp_vendor_created_and_payment_approved_by_same_user` | erp/vendor_master |
 | Vendor Bank Details Changed (Correlation Input) (`erp_vendor_bank_change_event`) | `erp_vendor_bank_change_then_payment` | erp/vendor_master |
 | Vendor Payment Released (`erp_vendor_payment_released`) | `erp_vendor_bank_change_then_payment` | erp/payments |
+| Finance Account MFA Failure (Correlation Input) (`entra_finance_mfa_failure_event`) | `entra_finance_mfa_fatigue` | azure/signinlogs |
 <!-- RULES:END -->
 
 What each theme protects:
@@ -86,7 +90,8 @@ What each theme protects:
    approval. Planned: debug or direct table edits and out-of-process user creation.
 4. **Finance data exfiltration and insider risk.** Planned: bulk exports, large payroll and statement downloads,
    uploads to personal cloud storage and unusual access to pre-release results.
-5. **Account takeover of finance staff.** Planned: MFA fatigue, MFA method changes and risky OAuth consent grants.
+5. **Account takeover of finance staff.** Detects MFA fatigue (a burst of failed MFA prompts), MFA method changes
+   and OAuth consent grants on finance accounts. Planned: MFA fatigue followed by a successful sign-in.
 6. **Data leakage to AI services.** Planned, and only if credible public sources are found (see roadmap).
 
 ## Download
@@ -183,9 +188,10 @@ Correlation rules have no KQL file. Backend 1.0.1 does not implement Sigma corre
 |---|---|---|
 | Microsoft 365 audit and Exchange admin audit | `product: m365`, `service: audit` | Needs the `Parameters` flattening below |
 | Microsoft Entra sign-in logs | `product: azure`, `service: signinlogs` | Column names of the `SigninLogs` table, see [docs/entra-fields.md](docs/entra-fields.md) |
+| Microsoft Entra audit logs | `product: azure`, `service: auditlogs` | `AuditLogs` table, with `InitiatedBy` and `TargetResources` flattened, see [docs/entra-fields.md](docs/entra-fields.md) |
 | ERP application audit | `product: erp`, `service: vendor_master`, `payments` or `user_admin` | Custom, vendor-neutral logsource |
 
-Planned sources not yet used by any rule: Entra ID audit logs, proxy and DNS logs, Sysmon on finance
+Planned sources not yet used by any rule: proxy and DNS logs, Sysmon on finance
 workstations, and the reserved ERP services `system_audit` and `reporting`.
 
 **ERP logsource.** Sigma has almost no ERP coverage, so SigmaFin defines its own logsource and field schema in
@@ -384,8 +390,8 @@ first, and a rule without a credible source is dropped.
   process. Emergency access use and privileged roles without approval are built.
 - **Finance data exfiltration and insider risk:** bulk ERP exports, large payroll or statement downloads, uploads to
   personal cloud storage, archive tools on finance workstations, and pre-release results access by unlisted users.
-- **Account takeover of finance staff:** MFA fatigue, MFA fatigue followed by a successful sign-in, MFA method changes
-  and risky OAuth consent grants.
+- **Account takeover of finance staff:** MFA fatigue followed by a successful sign-in. MFA fatigue, MFA method
+  changes and OAuth consent grants are built.
 - **Data leakage to AI services:** uploads of finance documents to public AI chat services in proxy logs. This stays
   only if credible sources are found (the OWASP Top 10 for LLM Applications on sensitive information disclosure and a
   documented real-world incident); otherwise it is dropped.

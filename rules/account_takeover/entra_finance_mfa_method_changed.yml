@@ -1,0 +1,57 @@
+title: Finance Account Security Info (MFA Method) Changed
+id: e278dcde-7f88-47a8-8257-50f787796896
+name: entra_finance_mfa_method_changed
+status: experimental
+description: |
+    Detects a successful change to the security info (multifactor authentication methods) of a finance account in
+    Microsoft Entra: a method registered, updated or deleted, or the default method changed, by the user or by an
+    administrator. An attacker who has taken over a finance account registers their own authenticator or phone so
+    they keep access after a password reset. ATT&CK maps registering an attacker-controlled MFA device to Account
+    Manipulation: Device Registration (T1098.005).
+    A SigmaHQ rule (4d78a000-ab52-4564-88a5-7ab5242b20c7) matches "User registered security info" for every user.
+    This rule adds the other change activities Microsoft lists for the Authentication Methods service, requires
+    the change to have succeeded, and is scoped to finance accounts (finance_users) as either the user who made the
+    change or the account that was changed. The list is a placeholder defined in pipelines/finance_scope.yml and must
+    be edited before use.
+    Entra audit records keep the actor and the target in nested objects (InitiatedBy and TargetResources). The rule
+    expects them flattened to InitiatedBy.user.userPrincipalName and TargetResources.userPrincipalName (the first
+    target) at ingestion, the same approach SigmaFin uses for Exchange parameters. See docs/entra-fields.md.
+    It cannot tell an attacker's new authenticator from a finance user's new phone. The alert asks for a check with
+    the user through a channel the attacker does not control.
+references:
+    - https://attack.mitre.org/techniques/T1098/005/
+    - https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-audit-activities
+    - https://learn.microsoft.com/en-us/entra/identity/authentication/howto-registration-mfa-sspr-combined-troubleshoot
+    - https://learn.microsoft.com/en-us/entra/architecture/security-operations-privileged-accounts
+    - https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/auditlogs
+author: Herman K. (finsecguy)
+date: 2026-12-05
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1098.005
+logsource:
+    product: azure
+    service: auditlogs
+detection:
+    selection_change:
+        LoggedByService: Authentication Methods
+        OperationName:
+            - User registered security info
+            - User updated security info
+            - User deleted security info
+            - User changed default security info
+            - Admin registered security info
+            - Admin updated security info
+            - Admin deleted security info
+        Result: success
+    selection_finance_actor:
+        InitiatedBy.user.userPrincipalName|expand: '%finance_users%'
+    selection_finance_target:
+        TargetResources.userPrincipalName|expand: '%finance_users%'
+    condition: selection_change and 1 of selection_finance_*
+falsepositives:
+    - A finance user who sets up a new phone or replaces a lost one
+    - Help desk staff who reset or register methods for a finance user
+    - Onboarding of new finance staff
+level: medium

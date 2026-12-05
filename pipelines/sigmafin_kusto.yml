@@ -32,6 +32,14 @@ transformations:
       - type: logsource
         product: azure
         service: signinlogs
+  - id: entra_auditlogs_table
+    type: set_state
+    key: query_table
+    val: AuditLogs
+    rule_conditions:
+      - type: logsource
+        product: azure
+        service: auditlogs
   - id: erp_vendor_master_table
     type: set_state
     key: query_table

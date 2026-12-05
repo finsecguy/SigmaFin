@@ -1,0 +1,8 @@
+{
+  "timestamp": "2026-03-02T09:30:00Z",
+  "OperationName": "Consent to application",
+  "LoggedByService": "Core Directory",
+  "Result": "success",
+  "InitiatedBy.user.userPrincipalName": "AP.Clerk@Finance.Example.com",
+  "TargetResources.userPrincipalName": "Invoice Viewer Pro"
+}

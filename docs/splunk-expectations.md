@@ -13,6 +13,18 @@ happens.
 
 The samples are under `tests/erp_vendor_payment/erp_vendor_created_and_payment_approved_by_same_user/positive/`.
 
+## Predicted, not yet run
+
+These rows come from the same two causes in a rule added after the last lab run. They are listed in the lab script
+as known differences, and the next lab run confirms or refutes them.
+
+| Rule | Query | Sample | SQLite | Splunk (predicted) | Cause |
+|---|---|---|---|---|---|
+| `entra_finance_mfa_fatigue` | generated | `straddles_10m_bin_edge` | Matches | Misses | 10 minute bin edge (failures at 09:58, 09:59 and 10:01) |
+| `entra_finance_mfa_fatigue` | generated | `mixed_case_upn_in_burst` | Matches | Misses | `UserPrincipalName` counted case-sensitively |
+
+For Splunk, deploy [handwritten/entra_finance_mfa_fatigue.spl](handwritten/entra_finance_mfa_fatigue.spl).
+
 **For Splunk, deploy the hand-written query**
 [handwritten/erp_vendor_created_and_payment_approved_by_same_user.spl](handwritten/erp_vendor_created_and_payment_approved_by_same_user.spl),
 not the generated one. It uses a sliding 30 day distance and lowercases `user`, and the lab runs it against the same

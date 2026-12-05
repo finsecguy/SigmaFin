@@ -9,6 +9,19 @@ tagged.
 
 ## [Unreleased]
 
+### Added
+
+- Theme 5, account takeover of finance staff (`rules/account_takeover/`), checked against SigmaHQ commit 9688134:
+  - `entra_finance_mfa_fatigue`: 3 or more MFA failures (result code 500121) on one finance account within 10
+    minutes, an `event_count` correlation over the support rule `entra_finance_mfa_failure_event`. SigmaHQ has no
+    MFA fatigue correlation. Hand-written SPL and KQL use a sliding window.
+  - `entra_finance_mfa_method_changed`: a finance account's MFA methods registered, updated, deleted or the default
+    changed, by the user or an admin. Finance-scoped version of SigmaHQ 4d78a000.
+  - `entra_finance_oauth_consent`: a finance user consents to an OAuth application. Finance-scoped version of
+    SigmaHQ 9b2cc4c4.
+- Entra audit logs as a logsource (`azure/auditlogs`), mapped to `sigmafin:entra:auditlogs` in Splunk and the
+  `AuditLogs` table in Kusto. Field assumptions and flattening in `docs/entra-fields.md`.
+
 ## [0.2.0] - 2026-12-05
 
 Every query now runs against its engine: SPL in a Splunk 10.6.2.5 lab (111 of 111 cases as expected), KQL against

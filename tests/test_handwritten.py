@@ -53,7 +53,8 @@ def test_entra_handwritten_lists_finance_users():
 
     users = yaml.safe_load(scope)["vars"]["finance_users"]
     assert users, "finance_users is empty"
-    for ext in ("spl", "kql"):
-        text = (HAND / f"entra_anonymous_signin_then_inbox_rule.{ext}").read_text(encoding="utf-8")
-        for user in users:
-            assert user in text, f"{ext} is missing finance user {user}"
+    for name in ("entra_anonymous_signin_then_inbox_rule", "entra_finance_mfa_fatigue"):
+        for ext in ("spl", "kql"):
+            text = (HAND / f"{name}.{ext}").read_text(encoding="utf-8")
+            for user in users:
+                assert user in text, f"{name}.{ext} is missing finance user {user}"

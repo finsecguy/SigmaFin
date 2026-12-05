@@ -22,6 +22,7 @@ failure means the query was not updated with the rule.
 | `erp_new_vendor_paid_quickly` | `77b79c4a-42a8-4dd5-b6ab-98e2aa76b450` | `temporal_ordered`, 3 days, group by `vendor_id` | `.spl` and `.kql` |
 | `entra_anonymous_signin_then_inbox_rule` | `c3f8a1d6-2e59-4b70-8a4c-6d0e9b7f1235` | `temporal_ordered`, 1 hour, group by `user` | `.spl` and `.kql` |
 | `erp_vendor_created_and_payment_approved_by_same_user` | `e61a55ef-585a-4b7e-bc43-f0558626f3d5` | `temporal` (unordered), 30 days, group by `vendor_id` and `user` | `.spl` and `.kql` |
+| `entra_finance_mfa_fatigue` | `15ebd95e-dd95-4012-9b41-732361dc04b4` | `event_count`, 10 minutes, 3 or more, group by `UserPrincipalName` | `.spl` and `.kql` |
 
 The last rule also converts to SPL, but that generated query bins time into fixed
 30 day windows and compares `user` case-sensitively. The Splunk lab confirmed both
@@ -29,6 +30,11 @@ misses (see [splunk-expectations.md](splunk-expectations.md)). The hand-written 
 and KQL use a sliding 30 day distance and lowercase `user`, which is what the
 SQLite tests check. Deploy the hand-written SPL. Do not "correct" either file to
 match the generated SPL.
+
+`entra_finance_mfa_fatigue` also converts to SPL, but the generated query counts in fixed 10 minute bins and by
+`UserPrincipalName` as written, so a burst across a bin edge or with mixed-case names is missed. The hand-written
+SPL counts over a sliding 10 minute window (`streamstats time_window=10m`) per lowercased user, and the hand-written
+KQL joins the failures to themselves to do the same. Deploy the hand-written SPL.
 
 Joins on `user` lowercase it on both sides. Splunk `join` and KQL `join` are
 case-sensitive, and the Splunk lab showed a mixed-case user principal name missing

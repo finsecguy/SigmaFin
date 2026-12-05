@@ -63,6 +63,8 @@ KNOWN_DIFFERENCES = {
     (SOD, "generated", "straddles_30d_bin_boundary"): "30 day bin edge",
     (SOD, "generated", "same_user_approves_inside_window_with_noise"): "30 day bin edge",
     (SOD, "generated", "same_user_different_case"): "user compared case-sensitively",
+    ("entra_finance_mfa_fatigue", "generated", "straddles_10m_bin_edge"): "10 minute bin edge",
+    ("entra_finance_mfa_fatigue", "generated", "mixed_case_upn_in_burst"): "UserPrincipalName counted case-sensitively",
 }
 
 SOURCETYPE_RE = re.compile(r'(?<![\w.])sourcetype="')

@@ -27,6 +27,8 @@ no_technique:
     reason: Support rule for a correlation. A payment approval alone is not a technique.
   - name: erp_vendor_created_and_payment_approved_by_same_user
     reason: Business process fraud (segregation of duties break). No ATT&CK technique maps cleanly.
+  - name: entra_finance_mfa_failure_event
+    reason: Support rule for a correlation. A single MFA failure is not a technique. The correlation entra_finance_mfa_fatigue carries T1621.
 
 # Rules that exist only as correlation inputs. They are converted as part of
 # their correlation but never written out as standalone queries.
@@ -39,6 +41,7 @@ support_rules:
   - erp_sod_vendor_created_event
   - erp_sod_payment_approved_event
   - m365_inbox_rule_change_event
+  - entra_finance_mfa_failure_event
 
 # Support rules that must keep the same logsource and detection as a standalone
 # rule, so the correlation input cannot drift from the alerting rule.
@@ -74,3 +77,5 @@ kusto_unsupported:
     reason: Kusto backend 1.0.1 does not convert correlation rules. Sigma + SQLite tested, no KQL.
   - name: erp_vendor_created_and_payment_approved_by_same_user
     reason: Kusto backend 1.0.1 does not convert correlation rules. Splunk still converts this temporal rule. Sigma + SQLite tested, no KQL.
+  - name: entra_finance_mfa_fatigue
+    reason: Kusto backend 1.0.1 does not convert correlation rules. Sigma + SQLite tested, hand-written KQL.

@@ -1,6 +1,7 @@
 # Record of the SigmaHQ overlap check done before each rule was written.
 # Source: https://github.com/SigmaHQ/sigma, shallow clones. Rules up to erp_vendor_bank_change_event were checked at
-# commit f083329 (2026-10-19). Rules added later were checked at commit e3f4662 (2026-10-20).
+# commit f083329 (2026-10-19). Rules added later were checked at commit e3f4662 (2026-10-20). The account takeover
+# rules (0.3.0) were checked at commit 9688134 (2026-12-02).
 # Searched directories: rules, rules-threat-hunting, rules-emerging-threats.
 # decision is one of: keep (no equivalent), keep-scoped (equivalent exists, our rule adds finance scoping), drop.
 rules:
@@ -142,3 +143,42 @@ rules:
     overlap: []
     decision: keep
     scoping_added: SigmaHQ has no ERP rules and no segregation of duties rules.
+  # Rules below were checked at SigmaHQ commit 9688134 (2026-12-02).
+  entra_finance_mfa_method_changed:
+    search_terms: [security info, authentication method, StrongAuthentication, mfa, Authentication Methods]
+    overlap:
+      - id: 4d78a000-ab52-4564-88a5-7ab5242b20c7
+        path: rules/cloud/azure/audit_logs/azure_change_to_authentication_method.yml
+        note: Matches "User registered security info" in the Authentication Methods service for every user. No account scoping, no other change activities, no result check. Level medium.
+      - id: fa84aaf5-8142-43cd-9ec2-78cfebf878ce
+        path: rules/cloud/azure/audit_logs/azure_tap_added.yml
+        note: Temporary Access Pass added by an admin. Related method change, different detail field, not scoped.
+    decision: keep-scoped
+    scoping_added: Finance account scope (finance_users placeholder) on the actor or the changed account, all user and admin method change activities, successful changes only.
+  entra_finance_oauth_consent:
+    search_terms: [consent, Consent to application, IsAdminConsent, oauth]
+    overlap:
+      - id: 9b2cc4c4-2ad4-416d-8e8e-ee6aa6f5035a
+        path: rules/cloud/azure/audit_logs/azure_app_end_user_consent.yml
+        note: Matches end-user consent (ConsentContext.IsAdminConsent false) for every user. Level low.
+      - id: 7091372f-623c-4293-bc37-20c32b3492be
+        path: rules/cloud/azure/audit_logs/azure_app_end_user_consent_blocked.yml
+        note: Consent blocked by risk-based consent. Failure case, not scoped.
+    decision: keep-scoped
+    scoping_added: Finance account scope (finance_users placeholder) on the user who granted consent, successful consents only, admin and user consent both matched.
+  entra_finance_mfa_failure_event:
+    search_terms: ["500121", MFA denied, strong authentication]
+    overlap:
+      - id: e40f4962-b02b-4192-9bfe-245f7ece1f99
+        path: rules/cloud/azure/signin_logs/azure_mfa_denies.yml
+        note: Single MFA denial for every user. Level medium.
+      - id: 5496ff55-42ec-4369-81cb-00f417029e25
+        path: rules/cloud/azure/signin_logs/azure_mfa_interrupted.yml
+        note: Single 50074 or 500121 failure for every user. Level medium.
+    decision: keep-scoped
+    scoping_added: Support rule for a correlation, scoped to finance users. Not deployed alone.
+  entra_finance_mfa_fatigue:
+    search_terms: [fatigue, bombing, push, "500121", event_count, MFA denied]
+    overlap: []
+    decision: keep
+    scoping_added: SigmaHQ has single-failure MFA rules but no correlation that counts failures per user. Finance account scope (finance_users placeholder).

@@ -1,0 +1,42 @@
+title: Repeated MFA Failures on a Finance Account (MFA Fatigue)
+id: 15ebd95e-dd95-4012-9b41-732361dc04b4
+name: entra_finance_mfa_fatigue
+status: experimental
+description: |
+    Detects three or more failed multifactor authentication prompts for the same finance account within 10 minutes
+    in Microsoft Entra sign-in logs. An attacker who already has the password sends push after push until the user
+    approves one to make it stop. Microsoft reported this technique (MFA prompt bombing) in the DEV-0537 (Lapsus$)
+    intrusions, and CISA recommends number matching against it. ATT&CK maps it to Multi-Factor Authentication
+    Request Generation (T1621).
+    SigmaHQ has rules for a single MFA denial or failure for all users, but no correlation that counts them. This
+    rule counts failures with result code 500121 (entra_finance_mfa_failure_event) per user principal name and is
+    scoped to finance accounts (finance_users). The list is a placeholder defined in pipelines/finance_scope.yml and
+    must be edited before use.
+    The threshold of 3 in 10 minutes is a starting point, not a measured value. Number matching and additional
+    context in Microsoft Authenticator make fatigue harder but do not stop the attacker from sending prompts, so the
+    failures still show up. A burst followed by a success is the stronger signal and is planned as its own rule.
+    The pySigma Kusto backend 1.0.1 does not convert correlation rules, so the KQL for this rule is hand-written
+    (docs/handwritten/).
+references:
+    - https://attack.mitre.org/techniques/T1621/
+    - https://www.microsoft.com/security/blog/2022/03/22/dev-0537-criminal-actor-targeting-organizations-for-data-exfiltration-and-destruction/
+    - https://www.cisa.gov/sites/default/files/publications/fact-sheet-implement-number-matching-in-mfa-applications-508c.pdf
+author: Herman K. (finsecguy)
+date: 2026-12-05
+tags:
+    - attack.credential-access
+    - attack.t1621
+correlation:
+    type: event_count
+    rules:
+        - entra_finance_mfa_failure_event
+    group-by:
+        - UserPrincipalName
+    timespan: 10m
+    condition:
+        gte: 3
+    generate: false
+falsepositives:
+    - A finance user with a broken or out-of-sync authenticator app who retries several times
+    - A finance user whose phone is off or without signal while a client keeps retrying a sign-in
+level: high

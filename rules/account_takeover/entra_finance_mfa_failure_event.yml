@@ -1,0 +1,29 @@
+title: Finance Account MFA Failure (Correlation Input)
+id: 55abf66d-8c0e-4a4f-a024-93d634e5a720
+name: entra_finance_mfa_failure_event
+status: experimental
+description: |
+    Support rule for entra_finance_mfa_fatigue. Matches a Microsoft Entra sign-in by a finance user that failed at
+    the multifactor authentication step: result code 500121, which the sign-in log describes as "Authentication
+    failed during strong authentication request". SigmaHQ rule 5496ff55-42ec-4369-81cb-00f417029e25 matches the same
+    code and text as an MFA failure. The rule does not separate a denied prompt from one that was not answered.
+    A single failure is common and is not an alert, so this rule is only a correlation input.
+    Do not deploy it standalone. SigmaHQ already has single-failure rules for all users
+    (e40f4962-b02b-4192-9bfe-245f7ece1f99 and 5496ff55-42ec-4369-81cb-00f417029e25). No ATT&CK technique is tagged
+    on this support rule because the correlation carries it.
+references:
+    - https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_mfa_interrupted.yml
+    - https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/signinlogs
+author: Herman K. (finsecguy)
+date: 2026-12-05
+logsource:
+    product: azure
+    service: signinlogs
+detection:
+    selection:
+        UserPrincipalName|expand: '%finance_users%'
+        ResultType: 500121
+    condition: selection
+falsepositives:
+    - A finance user who misses or mistaps one prompt, which is why this is only used as a correlation input
+level: informational
