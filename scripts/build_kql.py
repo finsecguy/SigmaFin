@@ -33,12 +33,14 @@ import sigmafin_lib as lib
 
 PIPELINES = ("finance_scope.yml", "sigmafin_kusto.yml")
 TABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\n\| where ")
-FIELD_QUOTE_RE = re.compile(r"'([A-Za-z_][\w.]*)'")
+# The backend wraps a dotted field in one pair of single quotes, or in two pairs ('' ... '') when the value is a list
+# of contains terms. Both forms are rewritten. The backreference keeps the opening and closing quotes balanced.
+FIELD_QUOTE_RE = re.compile(r"(''|')([A-Za-z_][\w.]*)\1(?!')")
 
 
 def kql_identifier_quotes(query: str) -> str:
     """Turn backend single-quoted field names into KQL bracket identifiers."""
-    return FIELD_QUOTE_RE.sub(r"['\1']", query)
+    return FIELD_QUOTE_RE.sub(r"['\2']", query)
 
 
 def main(argv: list[str] | None = None) -> int:

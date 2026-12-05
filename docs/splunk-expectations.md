@@ -36,4 +36,5 @@ treats them as one.
 
 The same case problem applied to the `join` in the hand-written Entra correlation: the lab showed a mixed-case user
 principal name missing the join. All hand-written SPL that joins on `user` now lowercases it on both sides. The
-hand-written KQL does the same with `tolower()` and `in~`, but the KQL has not been executed.
+hand-written KQL does the same with `tolower()` and `in~`. The `kql-lab` CI job runs the KQL against the Kusto
+emulator.

@@ -155,6 +155,23 @@ def load_events(path: Path) -> list[dict[str, Any]]:
     return events
 
 
+def event_logsource(event: dict[str, Any]) -> tuple[str, str]:
+    """(product, service) of a sample event, from its shape. Used by the Splunk and KQL labs, where each event must
+    go to one sourcetype or table, including correlation samples that mix two logsources."""
+    if "Operation" in event:
+        return ("m365", "audit")
+    if "UserPrincipalName" in event:
+        return ("azure", "signinlogs")
+    action = str(event.get("action", ""))
+    if action.startswith("payment"):
+        return ("erp", "payments")
+    if action.startswith("vendor"):
+        return ("erp", "vendor_master")
+    if action.startswith(("role_", "emergency_access")):
+        return ("erp", "user_admin")
+    raise SampleError(f"cannot tell the logsource of event {event.get('event_id', event)}")
+
+
 def _sql_value(value: Any) -> Any:
     # Sigma compares booleans against the strings 'true' and 'false'.
     if isinstance(value, bool):

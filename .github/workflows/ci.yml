@@ -54,3 +54,38 @@ jobs:
           name: kusto-kql
           path: build/kql
           if-no-files-found: warn
+
+  kql-lab:
+    # Runs the generated and hand-written KQL against the Azure Data Explorer Kusto emulator.
+    # The emulator image is several GB and x86_64 only. ACCEPT_EULA=Y accepts its license terms.
+    runs-on: ubuntu-latest
+    services:
+      kusto:
+        image: mcr.microsoft.com/azuredataexplorer/kustainer-linux:latest
+        env:
+          ACCEPT_EULA: "Y"
+        ports:
+          - 8080:8080
+        options: --memory 4g
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+      - name: Load pinned MITRE data
+        run: python scripts/attack_data.py
+      - name: Run KQL against the Kusto emulator
+        run: python scripts/run_kql_lab.py --out build/kql-results.md
+      - name: Show results in the job summary
+        if: always()
+        run: cat build/kql-results.md >> "$GITHUB_STEP_SUMMARY" || echo "No results file" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish KQL lab results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kql-lab-results
+          path: build/kql-results.md
+          if-no-files-found: warn

@@ -100,18 +100,7 @@ def logsource_sourcetypes(path: Path = SPLUNK_PIPELINE) -> dict[tuple[str, str],
 
 
 def sourcetype_for_event(event: dict[str, Any], st: dict[tuple[str, str], str]) -> str:
-    if "Operation" in event:
-        return st[("m365", "audit")]
-    if "UserPrincipalName" in event:
-        return st[("azure", "signinlogs")]
-    action = str(event.get("action", ""))
-    if action.startswith("payment"):
-        return st[("erp", "payments")]
-    if action.startswith("vendor"):
-        return st[("erp", "vendor_master")]
-    if action.startswith(("role_", "emergency_access")):
-        return st[("erp", "user_admin")]
-    raise lib.SampleError(f"cannot pick a sourcetype for event {event.get('event_id', event)}")
+    return st[lib.event_logsource(event)]
 
 
 def scope_spl(spl: str, case_id: str) -> str:

@@ -160,9 +160,9 @@ sigma convert -t kusto -p pipelines/finance_scope.yml -p pipelines/sigmafin_kust
   rules/bec_payment_fraud/microsoft365_inbox_rule_external_forward_finance.yml
 ```
 
-That command prints the backend text, which single-quotes dotted field names. `build_kql.py` is what CI runs. It
-rewrites those identifiers to KQL bracket quotes (`['Parameters.ForwardTo']`), because a single-quoted token in KQL
-is a string, not a column. The stock `OfficeActivity` table still stores `Parameters` as a property bag, so the
+That command prints the backend text, which single-quotes dotted field names (doubled, `''Parameters.X''`, when the
+value is a list of contains terms). `build_kql.py` is what CI runs. It rewrites both forms to KQL bracket quotes
+(`['Parameters.ForwardTo']`), because a single-quoted token in KQL is a string, not a column. The stock `OfficeActivity` table still stores `Parameters` as a property bag, so the
 bracket name matches only after you flatten parameters the way [docs/m365-fields.md](docs/m365-fields.md) describes.
 
 Correlation rules have no KQL file. Backend 1.0.1 does not implement Sigma correlations. Those rules stay listed in
@@ -246,8 +246,8 @@ Tests convert the real rule files, not a copy of their logic.
   `tests/test_known_gaps.py` asserts the miss, so a gap stays visible and the test fails when the rule is fixed.
 
 What the tests do not do: the sample tests apply only `finance_scope.yml`, so the logsource mapping in
-`sigmafin_splunk.yml` is exercised only by the manual Splunk lab, and the table mapping in `sigmafin_kusto.yml` is
-not exercised at all, and nothing
+`sigmafin_splunk.yml` is exercised only by the manual Splunk lab, and the table mapping in `sigmafin_kusto.yml` only
+by the KQL lab job, and nothing
 checks sample field names against the schema documents. `tests/test_sap_pipeline.py` does apply `sap_erp.yml` to the
 vendor bank change rule and to local SAP-shaped fixtures.
 
@@ -267,6 +267,7 @@ permission is `contents: read`. Actions are pinned to commit SHAs. The steps:
 | `build_spl.py` | A rule fails to convert and is not listed as unsupported, or a listed rule now converts | Yes, both directions |
 | `build_kql.py` | A rule fails to convert and is not listed as unsupported, or a listed rule now converts | Yes, both directions |
 | `check_sap_pipeline.py` | Vendor bank change rule does not convert through `pipelines/sap_erp.yml`, or the query still uses SigmaFin bank-field names | Partly: query text is asserted and local fixtures must match. A deliberately broken pipeline is not its own test |
+| `run_kql_lab.py` (job `kql-lab`) | A generated or hand-written KQL query is rejected by the Kusto emulator, or misses a positive sample, or matches a negative or known-gap sample | Partly: `tests/test_kql_lab.py` checks the harness offline (schemas, literals, identifier quoting). The engine run itself is the test |
 | Artifact upload | Not a gate. Publishes `build/spl` as `splunk-spl` and `build/kql` as `kusto-kql` from the 3.12 job | No |
 
 Rule metadata is also covered only as far as these checks go. References are checked for presence and HTTPS, not for
@@ -277,9 +278,12 @@ whether the URL resolves or supports the rule. That was done by hand when each r
 - **SPL is executed in a local lab, not in CI.** `scripts/run_splunk_lab.py` runs the generated and hand-written SPL
   against every sample in a local Splunk and writes [docs/splunk-results.md](docs/splunk-results.md), which names the
   Splunk version and date. CI only converts the SPL. A rule change is not proven on Splunk until the lab is run again.
-- **KQL is converted but never executed.** The same limit applies to Sentinel and Defender. `build_kql.py` checks
-  that each query starts with a table name. It does not run the query. A boolean comparison is emitted with the
-  backend's `=~` operator (`outside_business_hours =~ true` on the payment run rule).
+- **KQL runs on the Kusto emulator, not on Sentinel.** The `kql-lab` CI job loads every sample into the Azure Data
+  Explorer Kusto emulator and runs the generated and hand-written KQL. The emulator runs the same query engine, but
+  the tables are built by the lab: `SigninLogs` uses Sentinel's column types, the ERP tables use
+  [docs/erp-log-schema.md](docs/erp-log-schema.md), and `OfficeActivity` uses the flattened `Parameters.<Name>`
+  columns, which a stock Sentinel workspace does not have. Results are in the job summary and the `kql-lab-results`
+  artifact.
 - **The generated SPL for the segregation-of-duties rule misses real matches.** It bins time into fixed 30 day windows
   and compares `user` case-sensitively. The Splunk lab confirmed both misses on positive samples. Deploy the
   hand-written SPL for that rule instead. Details: [docs/splunk-expectations.md](docs/splunk-expectations.md).
@@ -376,7 +380,7 @@ first, and a rule without a credible source is dropped.
   only if credible sources are found (the OWASP Top 10 for LLM Applications on sensitive information disclosure and a
   documented real-world incident); otherwise it is dropped.
 
-Also planned: executing the KQL against the Kusto emulator in CI, the way the Splunk lab executes the SPL.
+Also planned: a Sentinel deployment format (analytics rule templates) for the KQL.
 
 ## AI use
 

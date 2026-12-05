@@ -13,6 +13,8 @@ versioning. This file is the version record. It is not a GitHub release, and thi
   REST API, and writes `docs/splunk-results.md`. `tests/test_splunk_lab.py` checks offline that every query can be
   scoped and every sample event gets a sourcetype.
 - First Splunk lab run (Splunk 10.6.2.5), results in `docs/splunk-results.md`.
+- `scripts/run_kql_lab.py` and the `kql-lab` CI job run the generated and hand-written KQL against the Azure Data
+  Explorer Kusto emulator. `tests/test_kql_lab.py` checks the harness offline.
 - Hand-written SPL for `erp_vendor_created_and_payment_approved_by_same_user`. The generated SPL misses pairs across
   a 30 day bin edge and users that differ only in case.
 - `pipelines/sap_erp.yml` maps the vendor-neutral ERP schema onto SAP ECC and S/4HANA change documents,
@@ -32,6 +34,8 @@ versioning. This file is the version record. It is not a GitHub release, and thi
 ### Fixed
 
 - README themes, roadmap, log sources and business hours text now match the rules that exist.
+- `build_kql.py` now rewrites the doubled quotes (`''Parameters.X''`) the Kusto backend emits for list-valued
+  `contains`. The old rewrite produced `'['Parameters.X']'`, invalid KQL, in `m365_inbox_rule_hides_finance_mail`.
 - Hand-written SPL and KQL joins lowercase `user` on both sides, and the Entra KQL matches finance users with `in~`.
   The Splunk lab showed a mixed-case user principal name missing the Entra join.
 
